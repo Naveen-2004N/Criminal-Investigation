@@ -1,42 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Search, AlertCircle, CheckCircle, Loader, DownloadCloud } from 'lucide-react';
-import ImageUploader from '../components/ImageUploader.jsx';
-import CriminalCard from '../components/CriminalCard.jsx';
-import { getCriminals } from '../services/criminalService.js';
-import { loadModels, getFullFaceDescription, createFaceMatcher } from '../utils/faceapi.js';
-import { useAuth } from '../context/AuthContext.jsx';
-import { notifyDetection } from '../services/notificationService.js'; // --- ADD THIS IMPORT ---
+import { ScanFace, AlertCircle, CheckCircle, Loader2, ShieldAlert } from 'lucide-react';
+import ImageUploader from '@/components/ImageUploader.jsx';
+import CriminalCard from '@/components/CriminalCard.jsx';
+import { getCriminals } from '@/services/criminalService.js';
+import { loadModels, getFullFaceDescription, createFaceMatcher } from '@/utils/faceapi.js';
+import { useAuth } from '@/context/AuthContext.jsx';
+import { notifyDetection } from '@/services/notificationService.js';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 
-const ModelError = ({ error }) => (
-    <div className="bg-red-50 border-l-4 border-red-400 text-red-700 p-6 rounded-lg" role="alert">
-        <div className="flex">
-            <div className="py-1"><AlertCircle className="h-6 w-6 text-red-400 mr-4"/></div>
-            <div>
-                <p className="font-bold text-lg mb-2">Critical Error: AI Models Not Found</p>
-                <p className="mb-4">The application could not load the required face recognition models. This is usually because they are missing from the `frontend/public/models` directory.</p>
-                <p className="font-semibold mb-2">To fix this:</p>
-                <ol className="list-decimal list-inside space-y-2 mb-4">
-                    <li>Download the model files from the official `face-api.js` repository.</li>
-                    <li>Create a folder named `models` inside your `frontend/public/` directory.</li>
-                    <li>Place all downloaded model files directly into `frontend/public/models/`.</li>
-                    <li>After placing the files, please refresh this page.</li>
-                </ol>
-                <a 
-                  href="https://github.com/justadudewhohacks/face-api.js/tree/master/weights" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700"
-                >
-                  <DownloadCloud className="mr-2" size={16} />
-                  Get Model Files Here
-                </a>
-            </div>
-        </div>
-    </div>
-);
-
-
-const DetectCriminal = () => {
+const DetectCriminal = ({ scheduleNotification }) => {
   const [imageBase64, setImageBase64] = useState(null);
   const [isDetecting, setIsDetecting] = useState(false);
   const [detectedCriminals, setDetectedCriminals] = useState([]);
@@ -48,27 +23,27 @@ const DetectCriminal = () => {
   const { userInfo } = useAuth();
 
   useEffect(() => {
-    if (userInfo) {
-        const initialize = async () => {
-            try {
-                if (!modelsLoaded) {
-                    await loadModels();
-                    const matcher = await createFaceMatcher();
-                    const criminalsData = await getCriminals();
-                    setFaceMatcher(matcher);
-                    setAllCriminals(criminalsData);
-                    setModelsLoaded(true);
-                }
-            } catch (err) {
-                setError(err.message || 'Could not load AI models.');
-                console.error(err);
-            }
-        };
-        initialize();
-    }
-  }, [userInfo, modelsLoaded]);
+    if (!userInfo) return;
 
-  const handleImageSelect = (file, base64) => {
+    const initialize = async () => {
+      try {
+        await loadModels();
+        const [matcher, criminalsData] = await Promise.all([
+          createFaceMatcher(),
+          getCriminals(),
+        ]);
+        setFaceMatcher(matcher);
+        setAllCriminals(criminalsData);
+        setModelsLoaded(true);
+      } catch (err) {
+        setError(err.message || 'Could not load AI recognition models.');
+      }
+    };
+
+    initialize();
+  }, [userInfo]);
+
+  const handleImageSelect = (_, base64) => {
     setImageBase64(base64);
     setHasDetected(false);
     setDetectedCriminals([]);
@@ -81,130 +56,166 @@ const DetectCriminal = () => {
     setDetectedCriminals([]);
     setError('');
   };
-  
+
   const handleDetect = async () => {
-    if (!imageBase64 || !faceMatcher) return;
-    
+    if (!imageBase64) return;
+    if (!faceMatcher) {
+      setError('No subjects with enrolled face descriptors exist in the database yet. Register a subject with a photo first.');
+      return;
+    }
+
     setIsDetecting(true);
     setHasDetected(false);
     setError('');
-    
+
     try {
       const fullDesc = await getFullFaceDescription(imageBase64);
       if (fullDesc && fullDesc.length > 0) {
-        const matches = fullDesc.map(fd => {
-          const bestMatch = faceMatcher.findBestMatch(fd.descriptor);
-          return { bestMatch, detection: fd.detection };
-        });
+        const matches = fullDesc.map((fd) => ({
+          bestMatch: faceMatcher.findBestMatch(fd.descriptor),
+          detection: fd.detection,
+        }));
 
         const matchedCriminals = matches
-          .filter(match => match.bestMatch.label !== 'unknown')
-          .map(match => {
-            const criminal = allCriminals.find(c => c.name === match.bestMatch.label);
+          .filter((m) => m.bestMatch.label !== 'unknown')
+          .map((m) => {
+            const criminal = allCriminals.find((c) => c.name === m.bestMatch.label);
             if (!criminal) return null;
             return {
-                ...criminal,
-                confidence: Math.round((1 - match.bestMatch.distance) * 100)
+              ...criminal,
+              confidence: Math.round((1 - m.bestMatch.distance) * 100),
             };
-        }).filter(Boolean);
+          })
+          .filter(Boolean);
 
         if (matchedCriminals.length > 0) {
-          console.log(`Detected ${matchedCriminals.length} criminals. Sending notifications...`);
-          matchedCriminals.forEach(criminal => {
-            try {
-              notifyDetection(criminal.name, "Image Upload");
-            } catch (error) {
-              console.error(`Failed to send notification for ${criminal.name}:`, error);
-            }
+          matchedCriminals.forEach((criminal) => {
+            notifyDetection(criminal.name, 'Image Upload', criminal.confidence, 'IMAGE_UPLOAD').catch(() => {});
+            scheduleNotification?.(criminal.name);
           });
         }
 
         setDetectedCriminals(matchedCriminals);
-
       } else {
         setDetectedCriminals([]);
       }
-    } catch (err) {
-      setError('Detection failed. Please try again.');
-      console.error(err);
+    } catch {
+      setError('Detection failed. Please try again with a clearer image.');
     } finally {
       setIsDetecting(false);
       setHasDetected(true);
     }
   };
 
-
   if (!modelsLoaded && !error) {
     return (
-      <div className="flex flex-col items-center justify-center h-full min-h-[60vh]">
-        <Loader className="animate-spin text-blue-500 mb-4" size={48} />
-        <p className="text-gray-600 text-lg">Loading AI Models...</p>
-        <p className="text-gray-500">This may take a moment on the first visit.</p>
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="text-base font-medium">Loading Facial Recognition Models...</p>
+        <p className="text-xs text-muted-foreground">Synchronizing enrolled biometric face descriptors.</p>
       </div>
     );
   }
-  
-  if (error && !modelsLoaded) {
-      return (
-        <div className="space-y-8">
-            <h1 className="text-3xl font-bold text-gray-800 flex items-center">
-                <Search className="mr-3 text-blue-500" size={28} /> Detect by Image
-            </h1>
-            <ModelError error={error} />
-        </div>
-      )
-  }
-  
+
   return (
-    <div className="space-y-8">
-      <h1 className="text-3xl font-bold text-gray-800 flex items-center">
-        <Search className="mr-3 text-blue-500" size={28} /> Detect by Image
-      </h1>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="space-y-6">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            <ScanFace className="h-6 w-6 text-primary" />
+            Facial Image Recognition
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Match an uploaded suspect photograph against enrolled biometric profiles.
+          </p>
+        </div>
+        <Badge variant={faceMatcher ? 'success' : 'warning'}>
+          {faceMatcher ? 'Matcher Ready' : 'No Biometric Profiles Enrolled'}
+        </Badge>
+      </div>
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Recognition Notice</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="space-y-4">
           <ImageUploader onImageSelect={handleImageSelect} onImageClear={handleImageClear} />
           {imageBase64 && (
-            <button onClick={handleDetect} disabled={isDetecting || !modelsLoaded} className="btn btn-primary w-full">
-              {isDetecting ? 'Detecting...' : 'Detect Criminals'}
-            </button>
+            <Button
+              onClick={handleDetect}
+              disabled={isDetecting || !modelsLoaded}
+              size="lg"
+              className="w-full"
+            >
+              {isDetecting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Scanning Facial Landmarks...
+                </>
+              ) : (
+                <>
+                  <ScanFace className="h-4 w-4" />
+                  Run Biometric Match
+                </>
+              )}
+            </Button>
           )}
-          {error && modelsLoaded && <div className="text-red-500 text-center">{error}</div>}
         </div>
-        
-        <div className="bg-white rounded-lg shadow-md p-6 min-h-[400px]">
-          <h2 className="text-xl font-semibold text-gray-800 mb-6">Detection Results</h2>
-          
-          {isDetecting ? (
-            <div className="flex flex-col items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
-              <p className="text-gray-500 text-center">Analyzing image...</p>
-            </div>
-          ) : hasDetected ? (
-            detectedCriminals.length > 0 ? (
-              <div className="space-y-4">
-                <div className="text-green-600 font-medium flex items-center">
-                  <CheckCircle size={20} className="mr-2" />
-                  {detectedCriminals.length} potential match(es) found.
+
+        <Card className="min-h-[400px]">
+          <CardHeader>
+            <CardTitle>Detection Results</CardTitle>
+            <CardDescription>Matched profiles and Euclidean confidence scores.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isDetecting ? (
+              <div className="flex h-64 flex-col items-center justify-center gap-3">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <p className="text-sm text-muted-foreground">Comparing 128-D face embeddings...</p>
+              </div>
+            ) : hasDetected ? (
+              detectedCriminals.length > 0 ? (
+                <div className="space-y-4">
+                  <Alert variant="success">
+                    <CheckCircle className="h-4 w-4" />
+                    <AlertDescription>
+                      {detectedCriminals.length} potential match(es) identified and logged.
+                    </AlertDescription>
+                  </Alert>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {detectedCriminals.map((match) => (
+                      <CriminalCard
+                        key={match.id ?? match._id}
+                        criminal={match}
+                        confidence={match.confidence}
+                      />
+                    ))}
+                  </div>
                 </div>
-                {detectedCriminals.map(match => (
-                    <CriminalCard key={match._id} criminal={match} confidence={match.confidence} />
-                ))}
-              </div>
+              ) : (
+                <div className="flex h-64 flex-col items-center justify-center text-center">
+                  <ShieldAlert className="mb-3 h-10 w-10 text-amber-500" />
+                  <h3 className="text-base font-semibold">No Matches Found</h3>
+                  <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+                    No enrolled suspects matched the faces detected in this image.
+                  </p>
+                </div>
+              )
             ) : (
-              <div className="flex flex-col items-center justify-center h-64 text-center">
-                <AlertCircle size={48} className="text-orange-500 mb-4" />
-                <h3 className="text-lg font-medium">No Matches Found</h3>
-                <p className="text-gray-500">No known criminals were found in the uploaded image.</p>
+              <div className="flex h-64 flex-col items-center justify-center text-center">
+                <ScanFace className="mb-3 h-10 w-10 text-muted-foreground/40" />
+                <p className="text-sm text-muted-foreground">
+                  Upload a photograph and run biometric match to inspect results.
+                </p>
               </div>
-            )
-          ) : (
-            <div className="flex flex-col items-center justify-center h-64 text-center">
-              <Search size={48} className="text-gray-300 mb-4" />
-              <p className="text-gray-500">Upload an image to begin detection.</p>
-            </div>
-          )}
-        </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

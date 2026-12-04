@@ -73,4 +73,12 @@ frontend/dist
 frontend/dist-ssr
 frontend/*.local
 
+# Java / Maven build output
+backend/target/
+*.jar
+*.war
+*.class
+.idea/
+*.iml
+
 backend/config/serviceAccountKey.json

@@ -1,5 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { Upload, Image, X } from 'lucide-react';
+import { Upload, ImageIcon, X } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 const ImageUploader = ({ onImageSelect, onImageClear }) => {
   const [preview, setPreview] = useState(null);
@@ -8,14 +11,13 @@ const ImageUploader = ({ onImageSelect, onImageClear }) => {
 
   const processFile = (file) => {
     if (!file.type.match('image.*')) {
-      alert('Please select an image file');
       return;
     }
 
     const reader = new FileReader();
     reader.onload = (e) => {
       setPreview(e.target.result);
-      onImageSelect(file, e.target.result); // Pass both file and base64
+      onImageSelect(file, e.target.result);
     };
     reader.readAsDataURL(file);
   };
@@ -49,50 +51,57 @@ const ImageUploader = ({ onImageSelect, onImageClear }) => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-4">
-       <h3 className="text-lg font-medium text-gray-800 mb-2">
-          <Image className="inline-block mr-2 text-blue-500" size={20} />
-          Upload Image
-        </h3>
-      {!preview ? (
-        <div 
-          className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-            isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300'
-          }`}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-        >
-          <Upload className="mx-auto text-gray-400 mb-4" size={48} />
-          <p className="text-gray-700 mb-2">Drag and drop an image here</p>
-          <p className="text-gray-500 text-sm mb-4">or</p>
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            accept="image/*"
-            className="hidden"
-          />
-          <button 
-            onClick={() => fileInputRef.current?.click()}
-            className="btn btn-primary"
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <ImageIcon className="h-4 w-4 text-primary" />
+          Upload Subject Photograph
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {!preview ? (
+          <div
+            className={cn(
+              'flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-10 text-center transition-colors',
+              isDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+            )}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
           >
-            Browse Files
-          </button>
-        </div>
-      ) : (
-        <div className="relative">
-          <img src={preview} alt="Preview" className="w-full h-64 object-cover rounded-lg" />
-          <button
-            onClick={clearImage}
-            className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full hover:bg-red-600 transition-colors"
-            title="Remove image"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      )}
-    </div>
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+              <Upload className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium">Drag &amp; drop an image file here</p>
+            <p className="mt-1 mb-4 text-xs text-muted-foreground">PNG, JPG or WEBP supported</p>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept="image/*"
+              className="hidden"
+            />
+            <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()}>
+              Browse Files
+            </Button>
+          </div>
+        ) : (
+          <div className="relative overflow-hidden rounded-lg border bg-muted">
+            <img src={preview} alt="Uploaded preview" className="h-72 w-full object-contain" />
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon"
+              onClick={clearImage}
+              className="absolute right-2.5 top-2.5 h-8 w-8 rounded-full shadow"
+              title="Remove image"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 

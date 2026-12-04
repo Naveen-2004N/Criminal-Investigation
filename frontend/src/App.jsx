@@ -1,20 +1,21 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useAuth } from '/src/context/AuthContext.jsx';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { API_ORIGIN } from '@/services/api.js';
+import { useAuth } from '@/context/AuthContext.jsx';
 import { messaging, getToken, onMessage } from './firebase';
 
-import Layout from '/src/components/Layout.jsx';
-import Dashboard from '/src/pages/Dashboard.jsx';
-import RegisterCriminal from '/src/pages/RegisterCriminal.jsx';
-import DetectCriminal from '/src/pages/DetectCriminal.jsx';
-import VideoSurveillance from '/src/pages/VideoSurveillance.jsx'; // --- ADD THIS LINE ---
-import CriminalProfile from '/src/pages/CriminalProfile.jsx';
-import AllCriminals from '/src/pages/AllCriminals.jsx';
-import GenerateSketch from '/src/pages/GenerateSketch.jsx';
-import NotFound from '/src/pages/NotFound.jsx';
-import Login from '/src/pages/Login.jsx';
-import Register from '/src/pages/Register.jsx';
+import Layout from '@/components/Layout.jsx';
+import Dashboard from '@/pages/Dashboard.jsx';
+import RegisterCriminal from '@/pages/RegisterCriminal.jsx';
+import DetectCriminal from '@/pages/DetectCriminal.jsx';
+import VideoSurveillance from '@/pages/VideoSurveillance.jsx';
+import CriminalProfile from '@/pages/CriminalProfile.jsx';
+import AllCriminals from '@/pages/AllCriminals.jsx';
+import GenerateSketch from '@/pages/GenerateSketch.jsx';
+import NotFound from '@/pages/NotFound.jsx';
+import Login from '@/pages/Login.jsx';
+import Register from '@/pages/Register.jsx';
 
 const PrivateRoute = ({ children }) => {
   const { userInfo } = useAuth();
@@ -23,43 +24,48 @@ const PrivateRoute = ({ children }) => {
 
 function App() {
   const [token, setToken] = useState('');
-  const [messages, setMessages] = useState([]);
-  // const [faceName,setFaceName]=useState("rrrr");
 
   useEffect(() => {
-    Notification.requestPermission().then(async (permission) => {
-      console.log(permission)
-      if (permission === 'granted') {
-        const currentToken = await getToken(messaging, { vapidKey: 'BAPfJYxQ4BWi39wVXXW6-BUhhR-OPFp6C11gt4qCr3UQiWK1yIZTDeSgV4yLmXOd7GKJ4grHeeQXowGcRRfHmUQ' });
-        setToken(currentToken);
-        console.log('FCM Token:', currentToken);
-      }
-    });
+    if (typeof Notification === 'undefined') return;
+    if (Notification.permission === 'granted') {
+      getToken(messaging, {
+        vapidKey: 'BAPfJYxQ4BWi39wVXXW6-BUhhR-OPFp6C11gt4qCr3UQiWK1yIZTDeSgV4yLmXOd7GKJ4grHeeQXowGcRRfHmUQ',
+      })
+        .then((currentToken) => {
+          if (currentToken) setToken(currentToken);
+        })
+        .catch(() => {});
+    }
 
-    onMessage(messaging, (payload) => {
-      console.log('Message received: ', payload);
-      alert(payload.notification.body);
-      setMessages((prev) => [...prev, payload.notification.body]);
-    });
+    let unsubscribe = () => {};
+    try {
+      unsubscribe = onMessage(messaging, () => {});
+    } catch {
+      // Ignore if messaging is unsupported in current browser context
+    }
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
   }, []);
 
   const scheduleNotification = async (faceName) => {
-    console.log("token", token)
-    if (!token) return alert('Token not generated yet!');
-    await axios.post('http://localhost:5000/schedule-notification', {
-      message: `${faceName} is detected`,
-      token: token,
-    });
+    if (!token) return;
+    try {
+      await axios.post(`${API_ORIGIN}/schedule-notification`, {
+        message: `${faceName} is detected`,
+        token,
+      });
+    } catch {
+      // Non-blocking notification scheduling
+    }
   };
+
   return (
     <Router>
-      {/* Wrap everything in the NotificationHandler */}
-      {/* <NotificationHandler> */}
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Protected Routes */}
         <Route
           path="/"
           element={
@@ -71,7 +77,6 @@ function App() {
           <Route index element={<Dashboard />} />
           <Route path="register-criminal" element={<RegisterCriminal />} />
           <Route path="detect" element={<DetectCriminal scheduleNotification={scheduleNotification} />} />
-          {/* This line will now work */}
           <Route path="surveillance" element={<VideoSurveillance scheduleNotification={scheduleNotification} />} />
           <Route path="profile/:id" element={<CriminalProfile />} />
           <Route path="criminals" element={<AllCriminals />} />
@@ -80,7 +85,6 @@ function App() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {/* </NotificationHandler> */}
     </Router>
   );
 }

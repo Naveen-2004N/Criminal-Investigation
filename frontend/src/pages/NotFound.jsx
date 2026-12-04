@@ -1,19 +1,29 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Home } from 'lucide-react';
+import { ShieldAlert, ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 const NotFound = () => {
   return (
-    <div className="flex flex-col items-center justify-center h-screen text-center bg-gray-100">
-      <AlertTriangle size={64} className="text-red-500 mb-6" />
-      <h1 className="text-4xl font-bold text-gray-800 mb-2">404 - Not Found</h1>
-      <p className="text-gray-600 max-w-md mb-8">
-        The page you are looking for does not exist.
-      </p>
-      <Link to="/" className="btn btn-primary">
-        <Home size={18} className="mr-2" />
-        Go to Dashboard
-      </Link>
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md text-center">
+        <CardContent className="pt-8 pb-8 space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+            <ShieldAlert className="h-7 w-7" />
+          </div>
+          <h1 className="text-4xl font-bold tracking-tight">404</h1>
+          <p className="text-sm text-muted-foreground">
+            The requested intelligence route does not exist or has been relocated.
+          </p>
+          <Button asChild className="mt-2">
+            <Link to="/">
+              <ArrowLeft className="h-4 w-4" />
+              Return to Dashboard
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 };

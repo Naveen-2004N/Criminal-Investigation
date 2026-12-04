@@ -1,10 +1,38 @@
 import React from 'react';
-import { User, FileText } from 'lucide-react';
+import { User, FileText, ArrowRight, Globe } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
+export const getRiskBadgeVariant = (riskLevel) => {
+  switch ((riskLevel || '').toLowerCase()) {
+    case 'high':
+      return 'destructive';
+    case 'medium':
+      return 'warning';
+    default:
+      return 'secondary';
+  }
+};
+
+export const getStatusBadgeVariant = (status) => {
+  switch ((status || '').toLowerCase()) {
+    case 'wanted':
+      return 'destructive';
+    case 'at large':
+      return 'warning';
+    case 'captured':
+      return 'success';
+    default:
+      return 'outline';
+  }
+};
 
 const CriminalCard = ({ criminal, confidence }) => {
-  const { _id, name, gender, crimesDone, dob, images } = criminal;
-  
+  const criminalId = criminal.id ?? criminal._id;
+  const { name, gender, crimesDone, dob, images, riskLevel, status, nationality } = criminal;
+
   const calculateAge = (dateOfBirth) => {
     if (!dateOfBirth) return 'N/A';
     const birthDate = new Date(dateOfBirth);
@@ -12,52 +40,76 @@ const CriminalCard = ({ criminal, confidence }) => {
     let age = today.getFullYear() - birthDate.getFullYear();
     const m = today.getMonth() - birthDate.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
+      age--;
     }
     return age;
   };
 
   return (
-    <div className="card hover:scale-105 transition-transform duration-300">
-      <div className="relative">
-        <img 
-          src={images[0] || 'https://placehold.co/600x400?text=No+Image'} 
-          alt={`Criminal: ${name}`} 
-          className="w-full h-48 object-cover object-center"
+    <Card className="group overflow-hidden transition-all duration-200 hover:border-primary/50 hover:shadow-md flex flex-col">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+        <img
+          src={images?.[0] || 'https://placehold.co/600x400/18181b/e4e4e7?text=No+Image'}
+          alt={`Subject: ${name}`}
+          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
         />
-        {confidence && (
-          <div className="absolute top-2 right-2 bg-blue-500 text-white text-xs font-bold px-2 py-1 rounded-md">
-            {confidence}% Match
-          </div>
-        )}
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5 bg-gradient-to-b from-black/70 via-black/30 to-transparent">
+          {riskLevel && (
+            <Badge variant={getRiskBadgeVariant(riskLevel)} className="backdrop-blur-sm">
+              {riskLevel} Risk
+            </Badge>
+          )}
+          {confidence !== undefined && confidence !== null && (
+            <Badge variant="default" className="ml-auto shadow">
+              {confidence}% Match
+            </Badge>
+          )}
+        </div>
       </div>
-      <div className="p-4">
-        <h3 className="text-lg font-semibold text-gray-800">{name}</h3>
-        
-        <div className="mt-3 space-y-2 text-sm text-gray-600">
+
+      <CardContent className="flex-1 p-4 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-semibold leading-tight tracking-tight text-base line-clamp-1">
+            {name}
+          </h3>
+          {status && (
+            <Badge variant={getStatusBadgeVariant(status)} className="shrink-0 text-[11px]">
+              {status}
+            </Badge>
+          )}
+        </div>
+
+        <div className="space-y-1.5 text-xs text-muted-foreground">
           {dob && (
-            <div className="flex items-center">
-              <User size={16} className="mr-2 text-blue-500" />
-              <span>{calculateAge(dob)} years, {gender}</span>
+            <div className="flex items-center gap-2">
+              <User className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span>
+                {calculateAge(dob)} yrs · {gender}
+              </span>
             </div>
           )}
-          
-          <div className="flex items-start">
-            <FileText size={16} className="mr-2 text-blue-500 mt-0.5" />
-            <span className="truncate">{crimesDone}</span>
+          {nationality && (
+            <div className="flex items-center gap-2">
+              <Globe className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="truncate">{nationality}</span>
+            </div>
+          )}
+          <div className="flex items-start gap-2">
+            <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="line-clamp-2">{crimesDone}</span>
           </div>
         </div>
-        
-        <div className="mt-4 flex justify-end">
-          <Link 
-            to={`/profile/${_id}`} 
-            className="text-blue-500 hover:text-blue-700 text-sm font-medium"
-          >
-            View Profile →
+      </CardContent>
+
+      <CardFooter className="border-t px-4 py-3 bg-muted/20">
+        <Button asChild variant="ghost" size="sm" className="ml-auto h-7 px-2 text-xs">
+          <Link to={`/profile/${criminalId}`}>
+            View Dossier
+            <ArrowRight className="ml-1 h-3.5 w-3.5" />
           </Link>
-        </div>
-      </div>
-    </div>
+        </Button>
+      </CardFooter>
+    </Card>
   );
 };
 

@@ -1,34 +1,41 @@
 import React from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
-const StatCard = ({ title, value, change, icon, color }) => {
+const StatCard = ({ title, value, subtitle, change, icon, iconClassName }) => {
   const isPositive = change !== undefined && change >= 0;
-  
+
   return (
-    <div className="card p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-gray-600 text-sm font-medium">{title}</h3>
-        <div className={`p-2 rounded-md ${color}`}>
+    <Card className="transition-colors hover:border-primary/40">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <div className={cn('flex h-9 w-9 items-center justify-center rounded-lg', iconClassName || 'bg-primary/15 text-primary')}>
           {icon}
         </div>
-      </div>
-      
-      <div>
-        <p className="text-3xl font-bold text-gray-800">{value}</p>
-        
+      </CardHeader>
+      <CardContent>
+        <div className="text-3xl font-bold tracking-tight tabular-nums">{value}</div>
+        {subtitle && <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>}
         {change !== undefined && (
-          <div className={`flex items-center mt-1 text-sm ${
-            isPositive ? 'text-green-600' : 'text-red-600'
-          }`}>
-            {isPositive ? 
-              <TrendingUp size={16} className="mr-1" /> : 
-              <TrendingDown size={16} className="mr-1" />
-            }
-            <span>{Math.abs(change)}% {isPositive ? 'increase' : 'decrease'} this month</span>
+          <div
+            className={cn(
+              'mt-1.5 flex items-center text-xs font-medium',
+              isPositive ? 'text-emerald-500' : 'text-destructive'
+            )}
+          >
+            {isPositive ? (
+              <TrendingUp className="mr-1 h-3.5 w-3.5" />
+            ) : (
+              <TrendingDown className="mr-1 h-3.5 w-3.5" />
+            )}
+            <span>
+              {Math.abs(change)}% {isPositive ? 'increase' : 'decrease'}
+            </span>
           </div>
         )}
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 };
 

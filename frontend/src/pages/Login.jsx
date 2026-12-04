@@ -1,16 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Shield, LogIn } from 'lucide-react';
-import { useAuth } from '/src/context/AuthContext.jsx';
+import { ShieldCheck, LogIn, Loader2, AlertCircle, Sun, Moon } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext.jsx';
+import { useTheme } from '@/context/ThemeContext.jsx';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  
+
   const navigate = useNavigate();
   const { userInfo, login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     if (userInfo) {
@@ -26,75 +33,120 @@ const Login = () => {
       await login(email, password);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to login');
+      setError(err.response?.data?.message || 'Invalid email or password');
       setLoading(false);
     }
   };
 
+  const fillDemoCredentials = () => {
+    setEmail('admin@crimesight.gov');
+    setPassword('CrimeSight@2026');
+  };
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100">
-      <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-lg shadow-md">
-        <div className="text-center">
-          <Shield className="mx-auto h-12 w-auto text-blue-500" />
-          <h2 className="mt-6 text-3xl font-bold text-gray-900">
-            CrimeSight Login
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Access to authorized personnel only
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      <Button
+        variant="outline"
+        size="icon"
+        onClick={toggleTheme}
+        className="absolute right-6 top-6"
+        title="Toggle theme"
+      >
+        {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </Button>
+
+      <div className="w-full max-w-md space-y-6">
+        <div className="flex flex-col items-center text-center space-y-2">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md">
+            <ShieldCheck className="h-6 w-6" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">CrimeSight Command</h1>
+          <p className="text-sm text-muted-foreground">
+            Criminal Investigation &amp; Biometric Intelligence Portal
           </p>
         </div>
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">{error}</div>}
-          <div className="rounded-md shadow-sm -space-y-px">
-            <div>
-              <input
-                id="email-address"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Investigator Sign In</CardTitle>
+            <CardDescription>
+              Authenticate with your authorized agency credentials.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Agency Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="investigator@crimesight.gov"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Authenticating...
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-4 w-4" />
+                    Sign In
+                  </>
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-4 rounded-lg border bg-muted/40 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-medium text-foreground">Default Seeded Account</p>
+                  <p className="text-muted-foreground">admin@crimesight.gov · CrimeSight@2026</p>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={fillDemoCredentials}>
+                  Auto-fill
+                </Button>
+              </div>
             </div>
-            <div>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-          </div>
-          <div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              <span className="absolute left-0 inset-y-0 flex items-center pl-3">
-                <LogIn className="h-5 w-5 text-blue-500 group-hover:text-blue-400" />
-              </span>
-              {loading ? 'Signing in...' : 'Sign in'}
-            </button>
-          </div>
-        </form>
-        <div className="text-sm text-center">
-          <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">
-            Don't have an account? Register
-          </Link>
-        </div>
+          </CardContent>
+          <CardFooter className="flex flex-col gap-3 border-t pt-4">
+            <p className="text-center text-sm text-muted-foreground">
+              Need investigator access?{' '}
+              <Link to="/register" className="font-medium text-primary hover:underline">
+                Register account
+              </Link>
+            </p>
+          </CardFooter>
+        </Card>
       </div>
     </div>
   );
 };
 
 export default Login;
-

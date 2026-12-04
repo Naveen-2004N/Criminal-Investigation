@@ -1,109 +1,75 @@
-<<<<<<< HEAD
-Criminal Face Recognition System (MERN Stack)
+# CrimeSight — Criminal Face Recognition & Investigation System
 
-This is a full-stack web application for a criminal face recognition system built using the MERN (MongoDB, Express.js, React, Node.js) stack.
+A full-stack Criminal Investigation and Biometric Surveillance platform powered by **Java 21**, **Spring Boot 3**, **Spring Data JPA**, **MySQL**, and a **React + Vite + Tailwind CSS + shadcn/ui** frontend.
 
-Features
+## Tech Stack
 
-Dashboard: View statistics and recently added criminals.
+- **Backend**: Java 21, Spring Boot 3.5, Spring Data JPA (Hibernate), Spring Security (JWT + BCrypt), Bean Validation, Maven
+- **Database**: MySQL 8+ (`crimesight_db`, auto-created on startup via `createDatabaseIfNotExist=true`)
+- **Frontend**: React 18, Vite, Tailwind CSS, shadcn/ui theme & Radix UI primitives, Lucide Icons, `face-api.js`
 
-Criminal Registration: Add new criminals to the database with personal details and multiple face images.
+## Features
 
-Criminal Detection: Upload an image to identify potential criminals from the database.
+- **JWT Authentication**: Investigator registration and sign-in with BCrypt password hashing and stateless JWT tokens.
+- **Command Dashboard**: Real-time MySQL aggregate metrics (registered subjects, risk breakdown, biometric enrollment count, logged detections).
+- **Criminal Directory**: Search by name, crimes, nationality, or identification marks with status/risk filters and Grid/Table views.
+- **Subject Enrollment**: Webcam capture or image upload with client-side 128-D face descriptor extraction persisted to MySQL.
+- **Subject Dossier**: Detailed profile view with status/risk updates and confirmation dialogs.
+- **Image Recognition & Live Surveillance**: Match uploaded photographs or live webcam streams against enrolled MySQL descriptors and persist detection alerts.
+- **Forensic Sketch AI**: Generate witness-described composite sketches using Stability AI (`STABILITY_API_KEY`).
+- **shadcn/ui Theme**: Dark & Light mode toggle with clean Zinc/Slate design tokens.
 
-Video Surveillance: (Simulated) Real-time video feed scanning for known criminals.
+## Prerequisites
 
-User Authentication: Secure login and registration for authorized personnel.
+- **JDK 21+** (`java` / `javac`)
+- **MySQL 8.0+** running on `localhost:3306`
+- **Node.js 18+** and `npm`
+- **Maven 3.9+** (or Maven Wrapper)
 
-Tech Stack
+## Configuration
 
-Frontend: React, Vite, Tailwind CSS, Axios, React Router
+Set environment variables (or adjust `backend/src/main/resources/application.properties`):
 
-Backend: Node.js, Express.js
+- `MYSQL_HOST` (default: `localhost`)
+- `MYSQL_PORT` (default: `3306`)
+- `MYSQL_DB` (default: `crimesight_db`)
+- `MYSQL_USER` (default: `root`)
+- `MYSQL_PASSWORD` (default: empty)
+- `JWT_SECRET` (optional custom signing secret)
+- `STABILITY_API_KEY` (optional, required for Forensic Sketch generation)
+- `PORT` (default: `8080`)
 
-Database: MongoDB (with Mongoose)
+On first startup with an empty database, `DataSeeder` seeds 10 sample criminal profiles and a default investigator account (`admin@crimesight.gov` / `CrimeSight@2026`).
 
-Authentication: JSON Web Tokens (JWT)
+## Running the Application
 
-Getting Started
+### 1. Start the Spring Boot Backend
 
-Prerequisites
+```bash
+cd backend
+mvn spring-boot:run
+```
 
-Node.js (v18 or later)
+The API runs on `http://localhost:8080`.
 
-npm
+### 2. Start the React Frontend
 
-MongoDB (local installation or a cloud service like MongoDB Atlas)
-
-Installation & Setup
-
-Clone the repository:
-
-git clone <repository-url>
-cd criminal-face-recognition-system
-
-
-Install root dependencies:
-
+```bash
+cd frontend
 npm install
-
-
-Setup Backend:
-
-Navigate to the backend directory: cd backend
-
-Install backend dependencies: npm install
-
-Create a .env file in the backend directory and add the following variables:
-
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret_key
-PORT=5000
-
-
-Go back to the root directory: cd ..
-
-Setup Frontend:
-
-Navigate to the frontend directory: cd frontend
-
-Install frontend dependencies: npm install
-
-Go back to the root directory: cd ..
-
-Running the Application
-
-From the root directory, run the following command to start both the backend and frontend servers concurrently:
-
 npm run dev
+```
 
+The UI runs on `http://localhost:5173` and proxies `/api` requests to `http://localhost:8080`.
 
-The React frontend will be available at http://localhost:5173.
+## Running Tests & Production Builds
 
-The Node.js backend server will be running on http://localhost:5000.
+```bash
+# Backend unit & MockMvc tests
+cd backend
+mvn test
 
-
-
-frontend/firebase file -- 
-
-import { initializeApp } from 'firebase/app';
-import { getMessaging, getToken, onMessage } from 'firebase/messaging';
-
-const firebaseConfig = {
-  apiKey: 
-  authDomain: 
-  projectId: 
-  storageBucket: 
-  messagingSenderId: 
-  appId: 
-  measurementId: 
-};
-
-const app = initializeApp(firebaseConfig);
-const messaging = getMessaging(app);
-
-export { messaging, getToken, onMessage };
-
-=======
-# Criminal-Investigation
-
+# Frontend production bundle
+cd frontend
+npm run build
+```

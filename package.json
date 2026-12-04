@@ -1,31 +1,19 @@
 {
-  "name": "criminal-face-recognition-system-mern",
-  "version": "1.0.0",
-  "description": "Full-stack criminal face recognition system using the MERN stack.",
-  "main": "backend/server.js",
+  "name": "crimesight-criminal-investigation-system",
+  "version": "2.0.0",
+  "description": "Full-stack criminal face recognition & investigation system built with Java Spring Boot, Spring Data JPA, MySQL, and React shadcn/ui.",
   "scripts": {
-    "start": "node backend/server.js",
-    "server": "nodemon backend/server.js",
     "client": "npm run dev --prefix frontend",
-    "dev": "concurrently \"npm run server\" \"npm run client\"",
-    "build": "npm install && npm install --prefix frontend && npm run build --prefix frontend",
-    "data:import": "npm run import --prefix backend",
-    "data:destroy": "npm run destroy --prefix backend"
+    "build:client": "npm run build --prefix frontend",
+    "install:client": "npm install --prefix frontend"
   },
   "keywords": [
-    "mern",
+    "java",
+    "spring-boot",
+    "spring-data-jpa",
+    "mysql",
     "react",
-    "express",
-    "mongodb",
-    "node"
+    "shadcn-ui"
   ],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "concurrently": "^8.2.2"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.0"
-  }
+  "license": "ISC"
 }
-

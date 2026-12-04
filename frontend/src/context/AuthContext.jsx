@@ -1,28 +1,39 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { login as apiLogin } from '../services/authService';
+import { login as apiLogin, register as apiRegister } from '@/services/authService';
 
 const AuthContext = createContext();
 
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
   const [userInfo, setUserInfo] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedUserInfo = localStorage.getItem('userInfo');
-    if (storedUserInfo) {
-      setUserInfo(JSON.parse(storedUserInfo));
+    try {
+      const storedUserInfo = localStorage.getItem('userInfo');
+      if (storedUserInfo) {
+        setUserInfo(JSON.parse(storedUserInfo));
+      }
+    } catch {
+      localStorage.removeItem('userInfo');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   const login = async (email, password) => {
     const data = await apiLogin(email, password);
     localStorage.setItem('userInfo', JSON.stringify(data));
     setUserInfo(data);
+    return data;
+  };
+
+  const register = async (name, email, password, badgeNumber) => {
+    const data = await apiRegister(name, email, password, badgeNumber);
+    localStorage.setItem('userInfo', JSON.stringify(data));
+    setUserInfo(data);
+    return data;
   };
 
   const logout = () => {
@@ -30,14 +41,8 @@ export const AuthProvider = ({ children }) => {
     setUserInfo(null);
   };
 
-  const value = {
-    userInfo,
-    login,
-    logout,
-  };
-
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{ userInfo, login, register, logout }}>
       {!loading && children}
     </AuthContext.Provider>
   );
